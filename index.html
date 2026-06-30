@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Data Center Forecast Scientific Dashboard</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- SheetJS to read Excel/CSV locally -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <style>
+    /* Use Times New Roman globally for academic layout */
+    body, svg, text {
+      font-family: "Times New Roman", Times, serif !important;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 min-h-screen text-slate-900 pb-16">
+
+  <!-- Header Header Panel -->
+  <header class="bg-white border-b-2 border-black sticky top-0 z-50 shadow-sm">
+    <div class="max-w-7xl mx-auto px-6 py-4 flex flex-col md:flex-row justify-between items-center gap-4">
+      <div>
+        <h1 class="text-2xl font-bold tracking-tight text-black">
+          Scientific Data Center Forecast Analysis Platform (2010 - 2050)
+        </h1>
+        <p class="text-sm italic text-gray-600 mt-1">
+          
+        </p>
+      </div>
+
+      <!-- Drag & Drop / Upload Box -->
+      <div class="flex items-center gap-3">
+        <div id="drop-zone" class="border-2 border-dashed border-gray-400 bg-slate-50 hover:bg-blue-50 hover:border-blue-600 px-4 py-2 rounded-lg cursor-pointer transition-all flex items-center gap-2">
+          <svg class="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
+          <span class="text-xs font-bold" id="upload-status">Drag & Drop Excel/CSV here</span>
+          <input type="file" id="file-upload" class="hidden" accept=".xlsx,.xls,.csv" />
+        </div>
+        <button onclick="resetToDefault()" class="px-3 py-2 text-xs border border-black font-bold hover:bg-gray-100 bg-white">
+          Reset Default
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-7xl mx-auto px-6 mt-8">
+
+    <!-- Active Dataset Status Info -->
+    <div class="bg-emerald-50 border border-emerald-400 p-3 mb-8 flex justify-between items-center">
+      <div class="flex items-center gap-2">
+        <span class="inline-block w-2.5 h-2.5 bg-emerald-600 rounded-full animate-pulse"></span>
+        <span class="text-sm font-bold text-emerald-800" id="data-indicator"></span>
+      </div>
+      <div class="flex gap-4 text-xs font-bold">
+        <span class="flex items-center gap-1"><span class="w-4 h-2 inline-block bg-[#b7267f] border border-black"></span> High / STEPS</span>
+        <span class="flex items-center gap-1"><span class="w-4 h-2 inline-block bg-[#e060ae] border border-black"></span> Mid / SDS</span>
+        <span class="flex items-center gap-1"><span class="w-4 h-2 inline-block bg-[#f1b6da] border border-black"></span> Low / CES</span>
+      </div>
+    </div>
+
+    <!-- GUI Layout: 2x2 Academic Chart Panel -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-10">
+
+      <!-- Window 1: Global DC Count (Using Pink Palette as requested) -->
+      <section class="bg-white border-2 border-black p-5 shadow-sm">
+        <div class="flex justify-between items-center border-b border-black pb-2 mb-4">
+          <h2 class="text-base font-bold uppercase"></h2>
+          <button onclick="downloadSVG('svg-dc-count', 'Global_DC_Count')" class="text-xs font-bold border border-black px-2 py-1 hover:bg-gray-100 flex items-center gap-1">
+            ⬇ SVG Vector
+          </button>
+        </div>
+        <div id="chart-container-1" class="w-full overflow-x-auto">
+          <!-- Rendered SVG will inject here -->
+        </div>
+      </section>
+
+      <!-- Window 2: DC Capacity by Continent (interactive dropdown) -->
+      <section class="bg-white border-2 border-black p-5 shadow-sm">
+        <div class="flex justify-between items-center border-b border-black pb-2 mb-4">
+          <h2 class="text-base font-bold uppercase"></h2>
+          <div class="flex items-center gap-2">
+            <select id="continent-scenario-select" onchange="renderContinentChart()" class="text-xs font-bold border border-black px-1.5 py-0.5 outline-none bg-white cursor-pointer">
+              <option value="STEPS">Scenario: STEPS</option>
+              <option value="SDS">Scenario: SDS</option>
+              <option value="CES">Scenario: CES</option>
+            </select>
+            <button onclick="downloadSVG('svg-dc-continent', 'DC_Capacity_by_Continent')" class="text-xs font-bold border border-black px-2 py-1 hover:bg-gray-100 flex items-center gap-1">
+              ⬇ SVG Vector
+            </button>
+          </div>
+        </div>
+        <div id="chart-container-2" class="w-full overflow-x-auto">
+          <!-- Rendered SVG will inject here -->
+        </div>
+      </section>
+
+      <!-- Window 3: Global DC Capacity (Pink Palette) -->
+      <section class="bg-white border-2 border-black p-5 shadow-sm">
+        <div class="flex justify-between items-center border-b border-black pb-2 mb-4">
+          <h2 class="text-base font-bold uppercase"></h2>
+          <button onclick="downloadSVG('svg-dc-capacity', 'Global_DC_Capacity')" class="text-xs font-bold border border-black px-2 py-1 hover:bg-gray-100 flex items-center gap-1">
+            ⬇ SVG Vector
+          </button>
+        </div>
+        <div id="chart-container-3" class="w-full overflow-x-auto">
+          <!-- Rendered SVG will inject here -->
+        </div>
+      </section>
+
+      <!-- Window 4: Global DC Power (Green Palette) -->
+      <section class="bg-white border-2 border-black p-5 shadow-sm">
+        <div class="flex justify-between items-center border-b border-black pb-2 mb-4">
+          <h2 class="text-base font-bold uppercase"></h2>
+          <button onclick="downloadSVG('svg-dc-power', 'Global_DC_Power')" class="text-xs font-bold border border-black px-2 py-1 hover:bg-gray-100 flex items-center gap-1">
+            ⬇ SVG Vector
+          </button>
+        </div>
+        <div id="chart-container-4" class="w-full overflow-x-auto">
+          <!-- Rendered SVG will inject here -->
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <script>
+    // ==========================================
+    // 1. Core Data State
+    // ==========================================
+    const YEARS = [2010, 2015, 2020, 2025, 2030, 2035, 2040, 2045, 2050];
+
+    const DEFAULT_DC_COUNT = {
+      'CES': [3500, 5600, 8900, 11426, 14000, 16300, 18200, 19800, 21000],
+      'SDS': [3500, 5600, 8900, 11426, 15200, 18500, 21800, 24800, 27000],
+      'STEPS': [3500, 5600, 8900, 11426, 16500, 21000, 26200, 31500, 36000]
+    };
+
+    const DEFAULT_CAPACITY = {
+      'CES': [25, 35, 49, 103, 180, 250, 310, 360, 400],
+      'SDS': [25, 35, 49, 103, 200, 300, 410, 510, 590],
+      'STEPS': [25, 35, 49, 103, 220, 360, 520, 700, 860]
+    };
+
+    const DEFAULT_POWER = {
+      'CES': [200, 280, 360, 560, 945, 1300, 1600, 1850, 2050],
+      'SDS': [200, 280, 360, 560, 1050, 1550, 2100, 2650, 3100],
+      'STEPS': [200, 280, 360, 560, 1150, 1850, 2750, 3750, 4600]
+    };
+
+    const DEFAULT_CONTINENT = {
+      'CES': {
+        'Americas': [14, 18, 24, 51, 90, 120, 140, 155, 165],
+        'APAC': [7, 10, 15, 31, 56, 78, 96, 110, 120],
+        'EMEA': [4, 7, 10, 21, 34, 52, 74, 95, 115]
+      },
+      'SDS': {
+        'Americas': [14, 18, 24, 51, 100, 140, 180, 210, 235],
+        'APAC': [7, 10, 15, 31, 62, 92, 126, 156, 176],
+        'EMEA': [4, 7, 10, 21, 38, 68, 94, 124, 139]
+      },
+      'STEPS': {
+        'Americas': [14, 18, 24, 51, 108, 160, 210, 260, 300],
+        'APAC': [7, 10, 15, 31, 68, 108, 156, 210, 260],
+        'EMEA': [4, 7, 10, 21, 44, 72, 104, 140, 180]
+      }
+    };
+
+    // Color palettes as requested
+    // Window 1 & 3: Pink Palette (f1b6da -> e060ae -> b7267f)
+    const pinkPalette = ['#f1b6da', '#e060ae', '#b7267f'];
+    // Window 2 & 4: Green Palette (afd7b2 -> 5aae61 -> 356c39)
+    const greenPalette = ['#afd7b2', '#5aae61', '#356c39'];
+
+    let currentDC_Count = JSON.parse(JSON.stringify(DEFAULT_DC_COUNT));
+    let currentCapacity = JSON.parse(JSON.stringify(DEFAULT_CAPACITY));
+    let currentPower = JSON.parse(JSON.stringify(DEFAULT_POWER));
+    let currentContinent = JSON.parse(JSON.stringify(DEFAULT_CONTINENT));
+
+    // ==========================================
+    // 2. Monotone Cubic Hermite Interpolation (PCHIP)
+    // ==========================================
+    function pchipInterpolate(xs, ys, nPoints = 300) {
+      const n = xs.length;
+      const h = [];
+      const delta = [];
+      for (let i = 0; i < n - 1; i++) {
+        h[i] = xs[i + 1] - xs[i];
+        delta[i] = (ys[i + 1] - ys[i]) / h[i];
+      }
+
+      // Compute slopes
+      const d = new Array(n).fill(0);
+      for (let i = 1; i < n - 1; i++) {
+        if (delta[i - 1] * delta[i] > 0) {
+          const w1 = 2 * h[i] + h[i - 1];
+          const w2 = h[i] + 2 * h[i - 1];
+          d[i] = (w1 + w2) / (w1 / delta[i - 1] + w2 / delta[i]);
+        } else {
+          d[i] = 0;
+        }
+      }
+      d[0] = delta[0];
+      d[n - 1] = delta[n - 2];
+
+      // Interpolate dense coordinates
+      const denseX = [];
+      const denseY = [];
+      const step = (xs[n - 1] - xs[0]) / (nPoints - 1);
+      
+      for (let k = 0; k < nPoints; k++) {
+        const valX = xs[0] + k * step;
+        denseX.push(valX);
+
+        // Find correct interval
+        let idx = n - 2;
+        for (let i = 0; i < n - 1; i++) {
+          if (valX >= xs[i] && valX <= xs[i + 1]) {
+            idx = i;
+            break;
+          }
+        }
+
+        const t = (valX - xs[idx]) / h[idx];
+        const h00 = 2 * Math.pow(t, 3) - 3 * Math.pow(t, 2) + 1;
+        const h10 = Math.pow(t, 3) - 2 * Math.pow(t, 2) + t;
+        const h01 = -2 * Math.pow(t, 3) + 3 * Math.pow(t, 2);
+        const h11 = Math.pow(t, 3) - Math.pow(t, 2);
+
+        const valY = h00 * ys[idx] + h10 * h[idx] * d[idx] + h01 * ys[idx + 1] + h11 * h[idx] * d[idx + 1];
+        denseY.push(valY);
+      }
+
+      return { x: denseX, y: denseY };
+    }
+
+    // ==========================================
+    // 3. Academic SVG Plotting Engine
+    // ==========================================
+    function drawAcademicStackPlot(containerId, svgId, title, yLabel, categories, colors, dataRows) {
+      const container = document.getElementById(containerId);
+      container.innerHTML = '';
+
+      const width = 800;
+      const height = 500;
+      const margin = { top: 75, right: 40, bottom: 65, left: 85 };
+
+      // Sum stacks at standard years to calculate max Y
+      const numYears = YEARS.length;
+      const totals = [];
+      for (let j = 0; j < numYears; j++) {
+        let sum = 0;
+        for (let r = 0; r < dataRows.length; r++) {
+          sum += dataRows[r][j];
+        }
+        totals.push(sum);
+      }
+      const maxTotal = Math.max(...totals);
+
+      // Reserve 35% top margin space
+      const yMaxVal = maxTotal * 1.35;
+      const yMinVal = 0;
+
+      // Coordinate translators
+      const xScale = (year) => margin.left + ((year - 2010) / 40) * (width - margin.left - margin.right);
+      const yScale = (val) => margin.top + (1 - (val / yMaxVal)) * (height - margin.top - margin.bottom);
+
+      // Calculate dense interpolation curves for stacked area
+      const numDense = 300;
+      const stackedDenseY = [];
+      let currentAccumulator = new Array(numDense).fill(0);
+
+      // We will compute the spline path for each layer
+      const layersPaths = [];
+      for (let r = 0; r < dataRows.length; r++) {
+        const cumulatedPointsAtYears = [];
+        for (let j = 0; j < numYears; j++) {
+          let yValSum = 0;
+          for (let k = 0; k <= r; k++) {
+            yValSum += dataRows[k][j];
+          }
+          cumulatedPointsAtYears.push(yValSum);
+        }
+
+        const interpolated = pchipInterpolate(YEARS, cumulatedPointsAtYears, numDense);
+        layersPaths.push(interpolated);
+      }
+
+      // Generate the master SVG container
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("id", svgId);
+      svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+      svg.setAttribute("class", "w-full h-auto bg-white");
+      svg.setAttribute("style", "border: 2px solid black; box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);");
+
+      // --- Grid lines ---
+      const gridVals = [0.25, 0.5, 0.75, 1.0];
+      gridVals.forEach(ratio => {
+        const v = yMaxVal * ratio * 0.7; // Align within data range
+        if (v < maxTotal * 1.05) {
+          const yPos = yScale(v);
+          const gridLine = document.createElementNS("http://www.w3.org/2000/svg", "line");
+          gridLine.setAttribute("x1", margin.left);
+          gridLine.setAttribute("y1", yPos);
+          gridLine.setAttribute("x2", width - margin.right);
+          gridLine.setAttribute("y2", yPos);
+          gridLine.setAttribute("stroke", "#E5E7EB");
+          gridLine.setAttribute("stroke-dasharray", "4 4");
+          svg.appendChild(gridLine);
+        }
+      });
+
+      // --- Draw vertical threshold reference at 2030 ---
+      const x2030 = xScale(2030);
+      const limitLine = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      limitLine.setAttribute("x1", x2030);
+      limitLine.setAttribute("y1", margin.top);
+      limitLine.setAttribute("x2", x2030);
+      limitLine.setAttribute("y2", height - margin.bottom);
+      limitLine.setAttribute("stroke", "gray");
+      limitLine.setAttribute("stroke-width", "1.5");
+      limitLine.setAttribute("stroke-dasharray", "5 5");
+      svg.appendChild(limitLine);
+
+      // --- Area stackplots ---
+      for (let r = layersPaths.length - 1; r >= 0; r--) {
+        const pathData = layersPaths[r];
+        const lowerPathData = r > 0 ? layersPaths[r - 1] : null;
+
+        let pathStr = `M ${xScale(pathData.x[0])} ${yScale(pathData.y[0])} `;
+        for (let idx = 1; idx < numDense; idx++) {
+          pathStr += `L ${xScale(pathData.x[idx])} ${yScale(pathData.y[idx])} `;
+        }
+
+        if (lowerPathData) {
+          for (let idx = numDense - 1; idx >= 0; idx--) {
+            pathStr += `L ${xScale(lowerPathData.x[idx])} ${yScale(lowerPathData.y[idx])} `;
+          }
+        } else {
+          pathStr += `L ${xScale(pathData.x[numDense - 1])} ${yScale(0)} `;
+          pathStr += `L ${xScale(pathData.x[0])} ${yScale(0)} `;
+        }
+        pathStr += "Z";
+
+        const polygon = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        polygon.setAttribute("d", pathStr);
+        polygon.setAttribute("fill", colors[r]);
+        polygon.setAttribute("stroke", "white");
+        polygon.setAttribute("stroke-width", "0.3");
+        polygon.setAttribute("opacity", "0.95");
+        svg.appendChild(polygon);
+      }
+
+      // --- Year-based Floating Inset Pie Charts & Labels ---
+      for (let j = 0; j < numYears; j++) {
+        const year = YEARS[j];
+        const sumVal = totals[j];
+
+        // Pie position: cumulative height + 12% of peak total
+        const pieYVal = sumVal + maxTotal * 0.12;
+        const cx = xScale(year);
+        const cy = yScale(pieYVal);
+
+        // Gradually growing pie radius
+        const radius = 13 + j * 1.1;
+
+        // Group container for individual pie chart
+        const pieGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        
+        // Extract exact weights at this year
+        const values = dataRows.map(row => row[j]);
+        const layerSum = values.reduce((a, b) => a + b, 0);
+
+        // Generate wedges
+        let cumAngle = 0;
+        values.forEach((v, rIndex) => {
+          if (layerSum === 0) return;
+          const sliceAngle = (v / layerSum) * 360;
+          
+          // Draw wedge path
+          const pathD = getWedgePath(cx, cy, radius, cumAngle, cumAngle + sliceAngle);
+          const wedge = document.createElementNS("http://www.w3.org/2000/svg", "path");
+          wedge.setAttribute("d", pathD);
+          wedge.setAttribute("fill", colors[rIndex]);
+          wedge.setAttribute("stroke", "black");
+          wedge.setAttribute("stroke-width", "1");
+          pieGroup.appendChild(wedge);
+
+          cumAngle += sliceAngle;
+        });
+
+        svg.appendChild(pieGroup);
+
+        // Academic Year Text Label above Pie
+        const textY = cy - radius - 8;
+        const yearText = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        yearText.setAttribute("x", cx);
+        yearText.setAttribute("y", textY);
+        yearText.setAttribute("text-anchor", "middle");
+        yearText.setAttribute("font-size", "12");
+        yearText.setAttribute("font-weight", "bold");
+        yearText.setAttribute("fill", "black");
+        yearText.textContent = year;
+        svg.appendChild(yearText);
+      }
+
+      // --- Axes & Bold Outline Frame ---
+      const outerFrame = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+      outerFrame.setAttribute("x", margin.left);
+      outerFrame.setAttribute("y", margin.top);
+      outerFrame.setAttribute("width", width - margin.left - margin.right);
+      outerFrame.setAttribute("height", height - margin.top - margin.bottom);
+      outerFrame.setAttribute("fill", "none");
+      outerFrame.setAttribute("stroke", "black");
+      outerFrame.setAttribute("stroke-width", "2.5");
+      svg.appendChild(outerFrame);
+
+      // Tick markers & Labels
+      // X-Axis Year Labels
+      YEARS.forEach(yr => {
+        const xPos = xScale(yr);
+        
+        const tick = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        tick.setAttribute("x1", xPos);
+        tick.setAttribute("y1", height - margin.bottom);
+        tick.setAttribute("x2", xPos);
+        tick.setAttribute("y2", height - margin.bottom + 6);
+        tick.setAttribute("stroke", "black");
+        tick.setAttribute("stroke-width", "2");
+        svg.appendChild(tick);
+
+        const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        label.setAttribute("x", xPos);
+        label.setAttribute("y", height - margin.bottom + 22);
+        label.setAttribute("text-anchor", "middle");
+        label.setAttribute("font-size", "13");
+        label.setAttribute("font-weight", "bold");
+        label.setAttribute("fill", "black");
+        label.textContent = yr;
+        svg.appendChild(label);
+      });
+
+      // Y-Axis Ticks (4 standard increments)
+      const numYTicks = 5;
+      for (let i = 0; i < numYTicks; i++) {
+        const val = (yMaxVal * i) / (numYTicks - 1);
+        const yPos = yScale(val);
+
+        const tick = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        tick.setAttribute("x1", margin.left - 6);
+        tick.setAttribute("y1", yPos);
+        tick.setAttribute("x2", margin.left);
+        tick.setAttribute("y2", yPos);
+        tick.setAttribute("stroke", "black");
+        tick.setAttribute("stroke-width", "2");
+        svg.appendChild(tick);
+
+        const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        label.setAttribute("x", margin.left - 12);
+        label.setAttribute("y", yPos + 4);
+        label.setAttribute("text-anchor", "end");
+        label.setAttribute("font-size", "13");
+        label.setAttribute("font-weight", "bold");
+        label.setAttribute("fill", "black");
+        label.textContent = Math.round(val).toLocaleString();
+        svg.appendChild(label);
+      }
+
+      // --- Academic Title & Labels ---
+      const titleText = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      titleText.setAttribute("x", width / 2);
+      titleText.setAttribute("y", 35);
+      titleText.setAttribute("text-anchor", "middle");
+      titleText.setAttribute("font-size", "16");
+      titleText.setAttribute("font-weight", "bold");
+      titleText.setAttribute("fill", "black");
+      titleText.textContent = title;
+      svg.appendChild(titleText);
+
+      // Y-Axis Label
+      const yLabelText = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      yLabelText.setAttribute("transform", `rotate(-90, 25, ${height / 2})`);
+      yLabelText.setAttribute("x", 25);
+      yLabelText.setAttribute("y", height / 2);
+      yLabelText.setAttribute("text-anchor", "middle");
+      yLabelText.setAttribute("font-size", "14");
+      yLabelText.setAttribute("font-weight", "bold");
+      yLabelText.setAttribute("fill", "black");
+      yLabelText.textContent = yLabel;
+      svg.appendChild(yLabelText);
+
+      // X-Axis Label
+      const xLabelText = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      xLabelText.setAttribute("x", (width + margin.left - margin.right) / 2);
+      xLabelText.setAttribute("y", height - 12);
+      xLabelText.setAttribute("text-anchor", "middle");
+      xLabelText.setAttribute("font-size", "14");
+      xLabelText.setAttribute("font-weight", "bold");
+      xLabelText.setAttribute("fill", "black");
+      xLabelText.textContent = "Year";
+      svg.appendChild(xLabelText);
+
+      // --- Pure Minimalist Academic Legend ---
+      const legendX = margin.left + 15;
+      const legendY = margin.top + 25;
+      categories.forEach((cat, idx) => {
+        const itemY = legendY + idx * 22;
+
+        const icon = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        icon.setAttribute("cx", legendX);
+        icon.setAttribute("cy", itemY - 4);
+        icon.setAttribute("r", "6");
+        icon.setAttribute("fill", colors[idx]);
+        icon.setAttribute("stroke", "black");
+        icon.setAttribute("stroke-width", "0.7");
+        svg.appendChild(icon);
+
+        const txt = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        txt.setAttribute("x", legendX + 15);
+        txt.setAttribute("y", itemY);
+        txt.setAttribute("font-size", "12");
+        txt.setAttribute("font-weight", "bold");
+        txt.setAttribute("fill", "black");
+        txt.textContent = cat;
+        svg.appendChild(txt);
+      });
+
+      container.appendChild(svg);
+    }
+
+    // SVG Wedge geometry computation
+    function getWedgePath(cx, cy, r, startAngle, endAngle) {
+      if (endAngle - startAngle >= 360) {
+        return `M ${cx} ${cy - r} A ${r} ${r} 0 1 1 ${cx - 0.01} ${cy - r} Z`;
+      }
+      const rad = Math.PI / 180;
+      const x1 = cx + r * Math.sin(startAngle * rad);
+      const y1 = cy - r * Math.cos(startAngle * rad);
+      const x2 = cx + r * Math.sin(endAngle * rad);
+      const y2 = cy - r * Math.cos(endAngle * rad);
+      
+      const largeArc = (endAngle - startAngle) > 180 ? 1 : 0;
+      return `M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${largeArc} 1 ${x2} ${y2} Z`;
+    }
+
+    // ==========================================
+    // 4. GUI Rendering Coordinator
+    // ==========================================
+    function renderAllCharts() {
+      // Figure 1: Global DC Count (Synchronized to Pink Palette, same as Fig 3!)
+      const matrixCount = [
+        currentDC_Count['CES'],
+        currentDC_Count['SDS'],
+        currentDC_Count['STEPS']
+      ];
+      drawAcademicStackPlot(
+        'chart-container-1', 
+        'svg-dc-count', 
+        'Figure 1: Global Data Center Count by Scenario (2010-2050)', 
+        'Data Center Count (Units)', 
+        ['CES', 'SDS', 'STEPS'], 
+        pinkPalette, // Synced to Pink Palette!
+        matrixCount
+      );
+
+      // Figure 2: DC Capacity by Continent
+      renderContinentChart();
+
+      // Figure 3: Global DC Capacity (Pink Palette)
+      const matrixCapacity = [
+        currentCapacity['CES'],
+        currentCapacity['SDS'],
+        currentCapacity['STEPS']
+      ];
+      drawAcademicStackPlot(
+        'chart-container-3', 
+        'svg-dc-capacity', 
+        'Figure 3: Global Data Center Capacity Growth (2010-2050)', 
+        'Data Center Capacity (GW)', 
+        ['CES', 'SDS', 'STEPS'], 
+        pinkPalette, 
+        matrixCapacity
+      );
+
+      // Figure 4: Global DC Power (Green Palette)
+      const matrixPower = [
+        currentPower['CES'],
+        currentPower['SDS'],
+        currentPower['STEPS']
+      ];
+      drawAcademicStackPlot(
+        'chart-container-4', 
+        'svg-dc-power', 
+        'Figure 4: Global Data Center Power Consumption (2010-2050)', 
+        'Power Consumption (TWh)', 
+        ['CES', 'SDS', 'STEPS'], 
+        greenPalette, 
+        matrixPower
+      );
+    }
+
+    function renderContinentChart() {
+      const scenario = document.getElementById('continent-scenario-select').value;
+      const matrixContinent = [
+        currentContinent[scenario]['Americas'],
+        currentContinent[scenario]['APAC'],
+        currentContinent[scenario]['EMEA']
+      ];
+      drawAcademicStackPlot(
+        'chart-container-2', 
+        'svg-dc-continent', 
+        `Figure 2: Data Center Capacity by Continent (${scenario})`, 
+        'Regional Capacity (GW)', 
+        ['Americas', 'APAC', 'EMEA'], 
+        greenPalette, 
+        matrixContinent
+      );
+    }
+
+    // ==========================================
+    // 5. Data Parse & Import Mechanics
+    // ==========================================
+    const uploadInput = document.getElementById('file-upload');
+    const dropZone = document.getElementById('drop-zone');
+
+    dropZone.addEventListener('click', () => uploadInput.click());
+    dropZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropZone.classList.add('border-blue-600', 'bg-blue-50');
+    });
+    dropZone.addEventListener('dragleave', () => {
+      dropZone.classList.remove('border-blue-600', 'bg-blue-50');
+    });
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('border-blue-600', 'bg-blue-50');
+      const files = e.dataTransfer.files;
+      if (files.length > 0) handleFile(files[0]);
+    });
+
+    uploadInput.addEventListener('change', (e) => {
+      if (e.target.files.length > 0) handleFile(e.target.files[0]);
+    });
+
+    function handleFile(file) {
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          
+          let parsedCount = false;
+          let parsedCap = false;
+          let parsedPower = false;
+          let parsedCont = false;
+
+          // Scan all sheets to auto-detect data
+          workbook.SheetNames.forEach(sheetName => {
+            const worksheet = workbook.Sheets[sheetName];
+            const json = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+            
+            // Check headers to identify target data
+            if (json.length > 0) {
+              const headerString = JSON.stringify(json).toLowerCase();
+              if (headerString.includes('continent') || sheetName.toLowerCase().includes('continent')) {
+                parseContinentData(json);
+                parsedCont = true;
+              } else if (headerString.includes('power') || sheetName.toLowerCase().includes('power')) {
+                parseScenarioData(json, currentPower);
+                parsedPower = true;
+              } else if (headerString.includes('capacity') || sheetName.toLowerCase().includes('capacity')) {
+                parseScenarioData(json, currentCapacity);
+                parsedCap = true;
+              } else if (headerString.includes('count') || sheetName.toLowerCase().includes('count')) {
+                parseScenarioData(json, currentDC_Count);
+                parsedCount = true;
+              }
+            }
+          });
+
+          // Update Info Indicator
+          const updateLogs = [];
+          if (parsedCount) updateLogs.push("DC Count");
+          if (parsedCap) updateLogs.push("Global Cap");
+          if (parsedCont) updateLogs.push("Continental Cap");
+          if (parsedPower) updateLogs.push("Power");
+
+          if (updateLogs.length > 0) {
+            document.getElementById('data-indicator').textContent = `Dataset: Imported (${updateLogs.join(', ')}) from ${file.name}`;
+            document.getElementById('upload-status').textContent = "Uploaded Successfully ✓";
+            renderAllCharts();
+          } else {
+            alert("No matching academic scenario data (CES, SDS, STEPS) was auto-detected. Please check sheet headers.");
+          }
+
+        } catch (err) {
+          console.error(err);
+          alert("Error processing Excel/CSV file: " + err.message);
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function parseScenarioData(rows, targetDict) {
+      rows.forEach(row => {
+        if (!row || row.length === 0) return;
+        const colZero = String(row[0]).trim().toUpperCase();
+        if (['CES', 'SDS', 'STEPS'].includes(colZero)) {
+          // Extract 9 matching periods (2010 to 2050 skipping 2023 if present)
+          const numericVals = [];
+          row.slice(1).forEach(cell => {
+            if (cell !== undefined && cell !== null && String(cell).trim() !== "") {
+              const cleanNum = parseFloat(String(cell).replace(/,/g, ''));
+              if (!isNaN(cleanNum)) {
+                numericVals.push(cleanNum);
+              }
+            }
+          });
+          // Adjust array length if 2023 extra item is found (10 items total)
+          if (numericVals.length === 10) {
+            numericVals.splice(3, 1); // Delete 2023 position
+          }
+          if (numericVals.length >= 9) {
+            targetDict[colZero] = numericVals.slice(0, 9);
+          }
+        }
+      });
+    }
+
+    function parseContinentData(rows) {
+      // Re-initialize regional dictionary
+      ['CES', 'SDS', 'STEPS'].forEach(sc => {
+        currentContinent[sc] = { 'Americas': [], 'APAC': [], 'EMEA': [] };
+      });
+
+      rows.forEach(row => {
+        if (!row || row.length < 3) return;
+        const continent = String(row[0]).trim();
+        const scenario = String(row[1]).trim().toUpperCase();
+
+        if (['Americas', 'APAC', 'EMEA'].includes(continent) && ['CES', 'SDS', 'STEPS'].includes(scenario)) {
+          const numericVals = [];
+          row.slice(2).forEach(cell => {
+            if (cell !== undefined && cell !== null && String(cell).trim() !== "") {
+              const cleanNum = parseFloat(String(cell).replace(/,/g, ''));
+              if (!isNaN(cleanNum)) {
+                numericVals.push(cleanNum);
+              }
+            }
+          });
+          if (numericVals.length === 10) {
+            numericVals.splice(3, 1); // Drop 2023
+          }
+          if (numericVals.length >= 9) {
+            currentContinent[scenario][continent] = numericVals.slice(0, 9);
+          }
+        }
+      });
+    }
+
+    function resetToDefault() {
+      currentDC_Count = JSON.parse(JSON.stringify(DEFAULT_DC_COUNT));
+      currentCapacity = JSON.parse(JSON.stringify(DEFAULT_CAPACITY));
+      currentPower = JSON.parse(JSON.stringify(DEFAULT_POWER));
+      currentContinent = JSON.parse(JSON.stringify(DEFAULT_CONTINENT));
+      document.getElementById('data-indicator').textContent = "Dataset: Standard Academic Default Data (2010-2050 Step 5Y)";
+      document.getElementById('upload-status').textContent = "Drag & Drop Excel/CSV here";
+      renderAllCharts();
+    }
+
+    // ==========================================
+    // 6. Vector SVG Downloader
+    // ==========================================
+    function downloadSVG(svgId, fileName) {
+      const svgEl = document.getElementById(svgId);
+      if (!svgEl) return;
+      
+      const serializer = new XMLSerializer();
+      let source = serializer.serializeToString(svgEl);
+
+      // Add proper namespace declarations
+      if (!source.match(/^<svg[^>]+xmlns="http:\/\/www\.w3\.org\/2000\/svg"/)) {
+        source = source.replace(/^<svg/, '<svg xmlns="http://www.w3.org/2000/svg"');
+      }
+      if (!source.match(/^<svg[^>]+xmlns:xlink="http:\/\/www\.w3\.org\/1999\/xlink"/)) {
+        source = source.replace(/^<svg/, '<svg xmlns:xlink="http://www.w3.org/1999/xlink"');
+      }
+
+      // XML Prolog
+      source = '<?xml version="1.0" encoding="utf-8"?>\n' + source;
+
+      const url = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(source);
+      
+      const downloadLink = document.createElement("a");
+      downloadLink.href = url;
+      downloadLink.download = `${fileName}.svg`;
+      document.body.appendChild(downloadLink);
+      downloadLink.click();
+      document.body.removeChild(downloadLink);
+    }
+
+    // Initial Render
+    window.onload = function() {
+      renderAllCharts();
+    };
+  </script>
+</body>
+</html>
